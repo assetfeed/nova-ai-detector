@@ -36,6 +36,8 @@ Optionally publish the config (endpoint, timeout, cache store and TTL, limits):
 php artisan vendor:publish --tag=nova-ai-detector-config
 ```
 
+Laravel Telescope records outgoing HTTP request headers, so the `X-Api-Token` header of a check may appear in its entries.
+
 Results live in the cache store from `nova-ai-detector.cache.store` (the default store when null). Use a persistent store, not `array`. Checks made with a key are not saved to a check history on AssetFeed's side.
 
 ## Use

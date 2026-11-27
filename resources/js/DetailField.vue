@@ -172,7 +172,10 @@ export default {
                 return
             }
 
-            const marks = this.state.stale ? [] : marksFor(collectBlocks(this.$refs.text), this.state)
+            const blocks = collectBlocks(this.$refs.text)
+            // The windows number the server's lines: marks are drawn only if this page's lines are the same ones.
+            const same = Array.isArray(this.state.lines) && this.state.lines.length === blocks.length && this.state.lines.every((line, i) => line === blocks[i].text)
+            const marks = this.state.stale || !same ? [] : marksFor(blocks, this.state)
 
             this.flagged = markRaw(marks.filter((mark) => mark.kind === 'ai').map((mark) => mark.el))
             this.cursor = -1
@@ -199,14 +202,13 @@ export default {
             this.error = null
 
             try {
-                // One line per block, numbered the way the detector's windows refer to them.
-                const lines = collectBlocks(this.$refs.text).map((block) => block.text)
-                const { data } = await Nova.request().post(this.recheckUrl, { lines })
+                // The server builds the lines from the record itself; nothing but the request goes up.
+                const { data } = await Nova.request().post(this.recheckUrl)
 
                 this.state = data
                 this.$nextTick(() => this.draw())
             } catch (e) {
-                const message = e?.response?.data?.message
+                const message = e?.response?.status === 422 ? e.response.data?.message : null
 
                 this.error = message ? this.__(message) : this.__('AI check failed')
             } finally {

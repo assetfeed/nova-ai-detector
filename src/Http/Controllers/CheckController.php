@@ -13,14 +13,9 @@ class CheckController extends Controller
 {
     public function __invoke(NovaRequest $request, Checker $checker, string $resource, string $resourceId, string $attribute): JsonResponse
     {
-        $limits = config('nova-ai-detector.limits');
-
-        $validated = $request->validate([
-            'lines' => ['required', 'array', 'max:'.(int) $limits['lines']],
-            'lines.*' => ['nullable', 'string', 'max:'.(int) $limits['line_length']],
-        ]);
-
-        $novaResource = $request->findResourceOrFail();
+        // The record is looked up the way Nova's detail page does it, so the resource's detailQuery scopes apply.
+        $model = tap($request->findModelQuery(), fn ($query) => $request->resource()::detailQuery($request, $query))->firstOrFail();
+        $novaResource = $request->newResourceWith($model);
         $novaResource->authorizeToView($request);
 
         // Only a field the user may see on this resource's detail page, with the value it resolved there.
@@ -30,12 +25,13 @@ class CheckController extends Controller
         abort_if($field === null, 404);
 
         try {
-            $state = $checker->run($novaResource->model(), $attribute, $field->textValue(), $validated['lines']);
+            // The text comes from the record, not from the request: nobody can send their own text to the detector.
+            $state = $checker->run($model, $field->storeKey(), $field->textValue(), $field->lines());
         } catch (DetectorException $e) {
             // 422, not the API's status: Nova's client treats 401 as an expired session and 5xx as a crash.
             return response()->json(['message' => $e->getMessage(), 'code' => $e->status], 422);
         }
 
-        return response()->json($state);
+        return response()->json($field->withLines($state));
     }
 }

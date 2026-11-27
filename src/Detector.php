@@ -4,6 +4,7 @@ namespace AssetFeed\NovaAiDetector;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 
 /**
  * Calls the AssetFeed AI detector API with the key from the server's config.
@@ -27,6 +28,7 @@ final class Detector
      */
     public function check(string $text): array
     {
+        $endpoint = $this->endpoint();
         $key = (string) config('nova-ai-detector.api_key');
 
         if ($key === '') {
@@ -37,8 +39,9 @@ final class Detector
             $response = Http::withHeaders(['X-Api-Token' => $key])
                 ->acceptJson()
                 ->asJson()
+                ->withoutRedirecting()
                 ->timeout((int) config('nova-ai-detector.timeout', 60))
-                ->post((string) config('nova-ai-detector.endpoint'), ['text' => $text]);
+                ->post($endpoint, ['text' => $text]);
         } catch (ConnectionException) {
             throw new DetectorException(0, self::UNREACHABLE);
         }
@@ -54,5 +57,28 @@ final class Detector
         }
 
         return $data;
+    }
+
+    /**
+     * The key travels in a header, so the endpoint must be https; plain http is only for a detector on this machine.
+     *
+     * @throws InvalidArgumentException
+     */
+    private function endpoint(): string
+    {
+        $endpoint = (string) config('nova-ai-detector.endpoint');
+        $parts = parse_url($endpoint) ?: [];
+        $scheme = strtolower($parts['scheme'] ?? '');
+        $host = strtolower(trim($parts['host'] ?? '', '[]'));
+
+        if ($scheme === 'https' && $host !== '') {
+            return $endpoint;
+        }
+
+        if ($scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '::1'], true)) {
+            return $endpoint;
+        }
+
+        throw new InvalidArgumentException('nova-ai-detector.endpoint must be an https URL (http only for localhost), "'.$endpoint.'" given.');
     }
 }

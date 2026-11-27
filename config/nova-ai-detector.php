@@ -24,10 +24,12 @@ return [
         'ttl' => 60 * 60 * 24 * 90,
     ],
 
-    // The most lines and characters a single check accepts from the browser.
+    // The most characters of one text a check sends to the detector.
     'limits' => [
-        'lines' => 5000,
-        'line_length' => 20000,
+        'chars' => 200000,
     ],
+
+    // The check route's rate limit as "attempts,minutes" (Laravel's throttle middleware). Null turns it off.
+    'throttle' => '10,1',
 
 ];

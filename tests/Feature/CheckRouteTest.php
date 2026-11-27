@@ -36,14 +36,14 @@ class CheckRouteTest extends TestCase
         $post = $this->makePost();
 
         $this->actingAs($this->user())
-            ->postJson($this->url($post->id), ['lines' => ['First paragraph.']])
+            ->postJson($this->url($post->id))
             ->assertOk()
             ->assertJsonPath('status', 'ok')
             ->assertJsonPath('stale', false)
             ->assertJsonPath('windows.0.paragraphs', [0, 1]);
 
         Http::assertSent(fn (Request $request) => $request->header('X-Api-Token') === ['test-key'] && $request['text'] === 'First paragraph.');
-        $this->assertFalse(app(ResultStore::class)->state($post, 'body', $post->body)['stale']);
+        $this->assertFalse(app(ResultStore::class)->state($post, 'posts:body', $post->body)['stale']);
     }
 
     public function test_a_second_visit_gets_the_stored_result_and_an_edit_makes_it_stale(): void
@@ -51,7 +51,7 @@ class CheckRouteTest extends TestCase
         Http::fake(['*' => Http::response($this->okAnswer())]);
         $post = $this->makePost();
 
-        $this->actingAs($this->user())->postJson($this->url($post->id), ['lines' => ['First paragraph.']])->assertOk();
+        $this->actingAs($this->user())->postJson($this->url($post->id))->assertOk();
         Http::assertSentCount(1);
 
         $field = fn () => $this->actingAs($this->user())->getJson("/nova-api/posts/{$post->id}")->assertOk()->json('resource.fields');
@@ -74,13 +74,13 @@ class CheckRouteTest extends TestCase
         $post = $this->makePost();
 
         Http::fake(['*' => Http::sequence()->push(['success' => false], 401)->push(['success' => false], 402)]);
-        $this->actingAs($this->user())->postJson($this->url($post->id), ['lines' => ['x']])
+        $this->actingAs($this->user())->postJson($this->url($post->id))
             ->assertStatus(422)->assertJson(['message' => Detector::ERRORS[401], 'code' => 401]);
 
-        $this->actingAs($this->user())->postJson($this->url($post->id), ['lines' => ['x']])
+        $this->actingAs($this->user())->postJson($this->url($post->id))
             ->assertStatus(422)->assertJson(['message' => Detector::ERRORS[402], 'code' => 402]);
 
-        $this->assertSame('none', app(ResultStore::class)->state($post, 'body', $post->body)['status']);
+        $this->assertSame('none', app(ResultStore::class)->state($post, 'posts:body', $post->body)['status']);
     }
 
     public function test_a_field_the_user_cannot_see_or_an_unknown_one_is_not_found(): void
@@ -89,20 +89,58 @@ class CheckRouteTest extends TestCase
         $post = $this->makePost();
         $_SERVER['SEE_SUMMARY'] = false;
 
-        $this->actingAs($this->user())->postJson($this->url($post->id, 'summary'), ['lines' => ['x']])->assertNotFound();
-        $this->actingAs($this->user())->postJson($this->url($post->id, 'title'), ['lines' => ['x']])->assertNotFound();
-        $this->actingAs($this->user())->postJson($this->url(999), ['lines' => ['x']])->assertNotFound();
+        $this->actingAs($this->user())->postJson($this->url($post->id, 'summary'))->assertNotFound();
+        $this->actingAs($this->user())->postJson($this->url($post->id, 'title'))->assertNotFound();
+        $this->actingAs($this->user())->postJson($this->url(999))->assertNotFound();
         Http::assertNothingSent();
     }
 
-    public function test_lines_are_validated(): void
+    public function test_the_text_sent_to_the_detector_is_built_from_the_record_not_the_request(): void
+    {
+        Http::fake(['*' => Http::response($this->okAnswer())]);
+        $post = $this->makePost(['body' => '<h2>Title</h2><p>One<br>two  words</p><ul><li>Item<ul><li>Inner</li></ul></li></ul>']);
+
+        $response = $this->actingAs($this->user())->postJson($this->url($post->id), ['lines' => ['spend my credits'], 'text' => 'evil'])->assertOk();
+
+        Http::assertSent(fn (Request $request) => $request['text'] === "Title\nOne two words\nItem\nInner");
+        $response->assertJsonPath('lines', ['Title', 'One two words', 'Item', 'Inner']);
+    }
+
+    public function test_a_text_over_the_size_cap_is_refused_without_a_request(): void
     {
         Http::fake();
+        config(['nova-ai-detector.limits.chars' => 20]);
+        $post = $this->makePost(['body' => '<p>'.str_repeat('word ', 10).'</p>']);
+
+        $this->actingAs($this->user())->postJson($this->url($post->id))->assertStatus(422)->assertJson(['code' => 413]);
+        Http::assertNothingSent();
+    }
+
+    public function test_a_record_the_resources_detail_query_scopes_out_is_not_found(): void
+    {
+        Http::fake(['*' => Http::response($this->okAnswer())]);
+        $hidden = $this->makePost(['title' => 'hidden']);
+        $shown = $this->makePost(['title' => 'shown']);
+
+        $this->actingAs($this->user())->postJson("/nova-vendor/assetfeed-ai-detector/scoped-posts/{$hidden->id}/body/check")->assertNotFound();
+        $this->actingAs($this->user())->postJson("/nova-vendor/assetfeed-ai-detector/scoped-posts/{$shown->id}/body/check")->assertOk();
+        // The unscoped resource still shows the hidden record: the 404 above is the scope's doing.
+        $this->actingAs($this->user())->postJson($this->url($hidden->id))->assertOk();
+        Http::assertSentCount(2);
+    }
+
+    public function test_two_resources_over_one_attribute_keep_their_own_results(): void
+    {
+        Http::fake(['*' => Http::response($this->okAnswer())]);
         $post = $this->makePost();
 
-        $this->actingAs($this->user())->postJson($this->url($post->id), [])->assertStatus(422);
-        $this->actingAs($this->user())->postJson($this->url($post->id), ['lines' => [str_repeat('a', 20001)]])->assertStatus(422);
-        Http::assertNothingSent();
+        $this->actingAs($this->user())->postJson($this->url($post->id))->assertOk();
+
+        $state = fn (string $resource) => collect($this->actingAs($this->user())->getJson("/nova-api/{$resource}/{$post->id}")->json('resource.fields'))->firstWhere('attribute', 'body')['aiState'];
+
+        $this->assertSame('ok', $state('posts')['status']);
+        $this->assertSame('none', $state('scoped-posts')['status']);
+        $this->assertSame(['First paragraph.'], $state('posts')['lines']);
     }
 
     public function test_guests_are_refused(): void
@@ -110,7 +148,7 @@ class CheckRouteTest extends TestCase
         Http::fake();
         $post = $this->makePost();
 
-        $this->postJson($this->url($post->id), ['lines' => ['x']])->assertUnauthorized();
+        $this->postJson($this->url($post->id))->assertUnauthorized();
         Http::assertNothingSent();
     }
 }

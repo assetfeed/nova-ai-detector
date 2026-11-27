@@ -77,4 +77,15 @@ class CheckerTest extends TestCase
         $this->assertArrayNotHasKey('secret', $state);
         $this->assertSame([['paragraphs' => [2], 'words' => 5, 'score' => 0.4, 'verdict' => 'UNSURE']], $state['windows']);
     }
+
+    public function test_the_same_attribute_under_two_scopes_keeps_separate_results(): void
+    {
+        Http::fake(['*' => Http::response($this->okAnswer())]);
+        $post = $this->makePost();
+
+        app(Checker::class)->run($post, 'posts:body', 'text', ['text']);
+
+        $this->assertSame('ok', app(ResultStore::class)->state($post, 'posts:body', 'text')['status']);
+        $this->assertSame('none', app(ResultStore::class)->state($post, 'drafts:body', 'text')['status']);
+    }
 }

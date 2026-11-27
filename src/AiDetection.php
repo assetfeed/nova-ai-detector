@@ -45,8 +45,44 @@ class AiDetection extends Field
         parent::resolve($resource, $attribute);
 
         if ($resource instanceof Model) {
-            $this->withMeta(['aiState' => app(ResultStore::class)->state($resource, $this->attribute, (string) $this->value)]);
+            $state = app(ResultStore::class)->state($resource, $this->storeKey(), $this->textValue());
+
+            $this->withMeta(['aiState' => $this->withLines($state)]);
         }
+    }
+
+    /**
+     * What the result is stored under for a model: the resource and the attribute, so two resources (or two
+     * fields) over one attribute keep their own results.
+     */
+    public function storeKey(): string
+    {
+        return (string) request()->route('resource').':'.$this->attribute;
+    }
+
+    /**
+     * The lines the detector gets for the current text, built here, never taken from the browser.
+     *
+     * @return list<string>
+     */
+    public function lines(): array
+    {
+        return ($this->meta['plainText'] ?? false) ? Lines::fromPlain($this->textValue()) : Lines::fromHtml($this->textValue());
+    }
+
+    /**
+     * A usable result comes with the lines it numbers: the browser draws marks only if its own lines are the same.
+     *
+     * @param  array<string, mixed>  $state
+     * @return array<string, mixed>
+     */
+    public function withLines(array $state): array
+    {
+        if (($state['status'] ?? null) === 'ok' && ! ($state['stale'] ?? false)) {
+            $state['lines'] = $this->lines();
+        }
+
+        return $state;
     }
 
     /**

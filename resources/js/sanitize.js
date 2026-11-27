@@ -5,7 +5,7 @@
 
 const KEEP = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'PRE', 'CODE', 'EM', 'I', 'STRONG', 'B', 'U', 'S', 'DEL', 'INS', 'SUB', 'SUP', 'MARK', 'SMALL', 'BR', 'HR', 'A', 'DIV', 'SPAN', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'CAPTION', 'DL', 'DT', 'DD', 'FIGURE', 'FIGCAPTION', 'ADDRESS'])
 const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'NOSCRIPT', 'SVG', 'MATH', 'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT', 'LINK', 'META', 'BASE', 'IMG', 'VIDEO', 'AUDIO', 'CANVAS', 'PICTURE', 'SOURCE'])
-const SAFE_HREF = /^(https?:|mailto:|\/(?!\/)|#)/i
+const SAFE_HREF = /^(https?:|mailto:|\/(?![\/\\])|#)/i
 
 function clean(parent) {
     for (const node of Array.from(parent.childNodes)) {

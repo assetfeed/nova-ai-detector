@@ -44,7 +44,13 @@ class FieldServiceProvider extends ServiceProvider
             return;
         }
 
-        Route::middleware(['nova:api', Authorize::class])
+        $middleware = ['nova:api', Authorize::class];
+
+        if ($throttle = config('nova-ai-detector.throttle')) {
+            $middleware[] = 'throttle:'.$throttle;
+        }
+
+        Route::middleware($middleware)
             ->prefix('nova-vendor/assetfeed-ai-detector')
             ->group(function () {
                 Route::post('{resource}/{resourceId}/{attribute}/check', CheckController::class)->name('assetfeed-ai-detector.check');

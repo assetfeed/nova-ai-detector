@@ -51,7 +51,7 @@ abstract class TestCase extends Orchestra
         if (class_exists(Nova::class)) {
             Nova::auth(fn () => true);
             Nova::$resources = [];
-            Nova::resources([PostResource::class]);
+            Nova::resources([PostResource::class, Support\ScopedPostResource::class]);
         }
     }
 

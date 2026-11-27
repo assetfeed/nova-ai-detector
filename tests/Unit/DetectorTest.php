@@ -8,6 +8,7 @@ use AssetFeed\NovaAiDetector\Tests\TestCase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class DetectorTest extends TestCase
 {
@@ -93,5 +94,54 @@ class DetectorTest extends TestCase
             $this->assertSame(0, $e->status);
             $this->assertSame(Detector::UNREACHABLE, $e->getMessage());
         }
+    }
+
+    public function test_redirects_are_not_followed(): void
+    {
+        Http::fake(['*' => Http::response('', 302, ['Location' => 'https://evil.test/'])]);
+
+        try {
+            app(Detector::class)->check('text');
+            $this->fail('No exception');
+        } catch (DetectorException $e) {
+            $this->assertSame(302, $e->status);
+        }
+
+        Http::assertSentCount(1);
+    }
+
+    #[DataProvider('badEndpoints')]
+    public function test_an_insecure_or_malformed_endpoint_is_refused_before_anything_is_sent(string $endpoint): void
+    {
+        config(['nova-ai-detector.endpoint' => $endpoint]);
+        Http::fake();
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('must be an https URL');
+
+        try {
+            app(Detector::class)->check('text');
+        } finally {
+            Http::assertNothingSent();
+        }
+    }
+
+    public static function badEndpoints(): array
+    {
+        return [['http://detector.example.com/checks'], ['ftp://localhost/'], ['detector.example.com'], [''], ['http://localhost.evil.com/']];
+    }
+
+    #[DataProvider('goodEndpoints')]
+    public function test_https_and_local_http_endpoints_are_accepted(string $endpoint): void
+    {
+        config(['nova-ai-detector.endpoint' => $endpoint]);
+        Http::fake(['*' => Http::response($this->okAnswer())]);
+
+        $this->assertSame('ok', app(Detector::class)->check('text')['status']);
+    }
+
+    public static function goodEndpoints(): array
+    {
+        return [['https://api.assetfeed.com/api/v1/ai-detector/checks'], ['http://127.0.0.1:8791/'], ['http://localhost/checks']];
     }
 }
