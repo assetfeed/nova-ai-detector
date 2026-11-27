@@ -1,0 +1,17 @@
+{
+    "name": "nova-ai-detector-sources",
+    "private": true,
+    "type": "module",
+    "license": "MIT",
+    "description": "Sources of the assets in dist/ (the Nova field's Vue component). Run: npm install && npm run build",
+    "scripts": {
+        "build": "vite build",
+        "test": "node --test \"resources/js/__tests__/*.test.mjs\""
+    },
+    "devDependencies": {
+        "@vitejs/plugin-vue": "^6.0.11",
+        "linkedom": "^0.18.12",
+        "vite": "^8.3.8",
+        "vue": "^3.5.45"
+    }
+}

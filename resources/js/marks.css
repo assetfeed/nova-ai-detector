@@ -1,0 +1,145 @@
+/*
+ * The AI marks' look, shared by RichTextAi and ArticleContent (both bundles import this file). Values follow the AI detector
+ * page of the site (assetfeed-frontend origin/main, app/components/AiDetectorTool.vue): Tailwind 4 colours in light, the site's
+ * .dark greys (main.css) in dark. The same colours for the layer inside an editor's iframe are in mark-layer.js (PALETTE).
+ *
+ * AI is an orange red (orange-600 light, orange-400 dark; its text orange-700), clearly apart from the amber of Unsure; human
+ * is green. Bars are a step softer than the accents; tints are the accent at low alpha over the white (graphite) area.
+ */
+:root {
+  --nai-mark-ai: oklch(64.6% 0.222 41.116);                                           /* orange-600 */
+  --nai-mark-ai-text: oklch(55.3% 0.195 38.402);                                      /* orange-700 */
+  --nai-mark-ai-bar: color-mix(in oklab, oklch(70.5% 0.213 47.604) 85%, #fff);         /* orange-500 */
+  --nai-mark-ai-tint: color-mix(in srgb, oklch(64.6% 0.222 41.116) 15%, transparent);
+  --nai-mark-unsure: oklch(82.8% 0.189 84.429);                                       /* amber-400 */
+  --nai-mark-unsure-text: oklch(55.5% 0.163 48.998);                                  /* amber-700 */
+  --nai-mark-unsure-bar: oklch(87.9% 0.169 91.605);                                   /* amber-300 */
+  --nai-mark-unsure-tint: color-mix(in srgb, oklch(82.8% 0.189 84.429) 22%, transparent);
+  --nai-mark-human: oklch(62.7% 0.194 149.214);                                       /* green-600 */
+  --nai-mark-human-text: oklch(52.7% 0.154 150.069);                                  /* green-700 */
+  --nai-mark-human-bar: color-mix(in oklab, oklch(72.3% 0.219 149.579) 75%, #fff);     /* green-500 */
+  --nai-mark-human-tint: color-mix(in srgb, oklch(72.3% 0.219 149.579) 12%, transparent);
+
+  /* the frame: the site's iOS grouped grey, the white text area inset in it */
+  --nai-frame: #f2f2f7;
+  --nai-paper: #fff;
+  --nai-ink: oklch(21% 0.034 264.665);          /* gray-900 */
+  --nai-ink-2: oklch(44.6% 0.03 256.802);       /* gray-600 */
+  --nai-ink-3: #5b6472;                         /* gray-500 of the site's light theme */
+  --nai-ink-4: oklch(87.2% 0.01 258.338);       /* gray-300 */
+  --nai-line: oklch(92.8% 0.006 264.531);       /* gray-200 */
+  --nai-chip: #fff;                             /* the badge, Recheck, the switcher's thumb */
+  --nai-hover: rgb(0 0 0 / 0.05);
+}
+html.dark {
+  --nai-mark-ai: oklch(75% 0.183 55.934);                                             /* orange-400 */
+  --nai-mark-ai-text: oklch(75% 0.183 55.934);
+  --nai-mark-ai-bar: color-mix(in oklab, oklch(75% 0.183 55.934) 85%, transparent);
+  --nai-mark-ai-tint: color-mix(in srgb, oklch(75% 0.183 55.934) 17%, transparent);
+  --nai-mark-unsure: oklch(82.8% 0.189 84.429);
+  --nai-mark-unsure-text: oklch(87.9% 0.169 91.605);
+  --nai-mark-unsure-bar: color-mix(in oklab, oklch(87.9% 0.169 91.605) 80%, transparent);
+  --nai-mark-unsure-tint: color-mix(in srgb, oklch(82.8% 0.189 84.429) 16%, transparent);
+  --nai-mark-human: oklch(79.2% 0.209 151.711);                                       /* green-400 */
+  --nai-mark-human-text: oklch(79.2% 0.209 151.711);
+  --nai-mark-human-bar: color-mix(in oklab, oklch(79.2% 0.209 151.711) 80%, transparent);
+  --nai-mark-human-tint: color-mix(in srgb, oklch(79.2% 0.209 151.711) 13%, transparent);
+
+  --nai-frame: #1f2125;                         /* the site's dark gray-800 */
+  --nai-paper: #15171b;                         /* gray-900 (chat-mobile-surface) */
+  --nai-ink: #eceef1;                           /* gray-100 */
+  --nai-ink-2: #a3a6ab;                         /* gray-400 */
+  --nai-ink-3: #85888c;                         /* gray-500 */
+  --nai-ink-4: #4b4e53;                         /* gray-600 */
+  --nai-line: #313337;                          /* gray-700 */
+  --nai-chip: #313337;                          /* gray-700 */
+  --nai-hover: rgb(255 255 255 / 0.1);
+}
+
+/* ---- the AI bar: a white pill badge (dot, label, meter, the way to the next AI block), round icon buttons, Recheck a pill ---- */
+.nai-mbadge {
+  --ai-fg: oklch(70.7% 0.022 261.325);         /* gray-400 */
+  display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px;
+  border: 0; border-radius: 999px; background: var(--nai-chip); color: var(--nai-ink);
+  font-size: 13px; font-weight: 500; line-height: 1.2; text-align: left; white-space: nowrap;
+  transition: box-shadow .15s ease;
+}
+html.dark .nai-mbadge--idle { --ai-fg: #85888c; }
+.nai-mbadge:not(:disabled) { cursor: pointer; }
+.nai-mbadge:disabled { cursor: default; }
+.nai-mbadge:not(:disabled):hover { box-shadow: 0 1px 2px 0 rgb(0 0 0 / .08); }
+.nai-mbadge:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* The meter is the AI share: orange from 20% up (amber belongs to Unsure), green below. */
+.nai-mbadge--high, .nai-mbadge--mid { --ai-fg: var(--nai-mark-ai); }
+.nai-mbadge--low { --ai-fg: var(--nai-mark-human); }
+.nai-mbadge--error { --ai-fg: var(--nai-mark-ai); }
+.nai-mbadge--high .nai-mbadge__label { color: var(--nai-mark-ai-text); }
+.nai-mbadge__dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ai-fg); }
+.nai-mbadge__dot.is-spinning { animation: nai-mbadge-pulse 1s ease-in-out infinite; }
+@keyframes nai-mbadge-pulse { 50% { opacity: .25; } }
+.nai-mbadge__meter { flex: none; width: 40px; height: 4px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--ai-fg) 20%, transparent); }
+.nai-mbadge__meter i { display: block; height: 100%; border-radius: inherit; background: var(--ai-fg); transition: width .4s ease; }
+.nai-mbadge__divider { flex: none; width: 1px; height: 14px; background: var(--nai-line); }
+html.dark .nai-mbadge__divider { background: #4b4e53; }
+.nai-mbadge__next { display: inline-flex; align-items: center; gap: 2px; }
+
+.nai-mrecheck {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; min-height: 32px; padding: 0 14px;
+  border: 0; border-radius: 999px; background: var(--nai-chip); color: var(--nai-ink);
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.nai-mrecheck:hover:not(:disabled) { box-shadow: 0 1px 2px 0 rgb(0 0 0 / .08); }
+.nai-mrecheck:disabled { opacity: .55; cursor: default; }
+.nai-mrecheck:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* Edits waiting for Save: Recheck takes the Send button's colours (black, white in dark). */
+.nai-mrecheck.is-hinted { background: oklch(21% 0.034 264.665); color: #fff; }
+html.dark .nai-mrecheck.is-hinted { background: #fff; color: oklch(21% 0.034 264.665); }
+
+.nai-mwhen { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--nai-ink-3); }
+.nai-mspacer { flex: 1 1 auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nai-mbadge__meter i { transition: none; }
+  .nai-mbadge__dot.is-spinning { animation: none; }
+}
+
+/* ---- the hover card (MarkCard.vue): an opaque popover (white / gray-800), soft shadow, a small tinted icon square, the label,
+   words, a thick bar and the share. Fixed to the viewport, no pointer events. ---- */
+.nai-mcard {
+  --card-fg: var(--nai-mark-ai); --card-text: var(--nai-mark-ai-text); --card-tint: var(--nai-mark-ai-tint);
+  position: fixed; z-index: 1200; box-sizing: border-box; width: 224px; padding: 12px 14px;
+  border-radius: 14px; background: #fff; color: oklch(21% 0.034 264.665);
+  box-shadow: 0 12px 32px -10px rgb(0 0 0 / .22), 0 2px 6px rgb(0 0 0 / .06), 0 0 0 1px rgb(0 0 0 / .04);
+  font-family: ui-sans-serif, system-ui, sans-serif; pointer-events: none; animation: nai-mcard-in .12s ease-out;
+}
+.nai-mcard.is-above { transform: translateY(-100%); animation-name: nai-mcard-in-above; }
+@keyframes nai-mcard-in { from { opacity: 0; transform: translateY(-2px); } }
+@keyframes nai-mcard-in-above { from { opacity: 0; transform: translateY(calc(-100% + 2px)); } }
+.nai-mcard--unsure { --card-fg: var(--nai-mark-unsure); --card-text: var(--nai-mark-unsure-text); --card-tint: var(--nai-mark-unsure-tint); }
+.nai-mcard--human { --card-fg: var(--nai-mark-human); --card-text: var(--nai-mark-human-text); --card-tint: var(--nai-mark-human-tint); }
+html.dark .nai-mcard { background: #1f2125; color: #eceef1; box-shadow: 0 12px 32px -10px rgb(0 0 0 / .7), 0 0 0 1px rgb(255 255 255 / .06); }
+.nai-mcard__head { display: flex; align-items: center; gap: 8px; }
+.nai-mcard__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: var(--card-tint); color: var(--card-text); }
+.nai-mcard__label { font-size: 14px; font-weight: 600; line-height: 1.2; }
+.nai-mcard__words { margin-left: auto; font-size: 12px; line-height: 1.2; color: var(--nai-ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nai-mcard__meter { height: 6px; margin-top: 12px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--card-fg) 18%, transparent); }
+.nai-mcard__meter i { display: block; height: 100%; border-radius: inherit; background: var(--card-fg); }
+.nai-mcard__share { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 12px; line-height: 1.2; font-weight: 500; color: oklch(44.6% 0.03 256.802); font-variant-numeric: tabular-nums; }
+html.dark .nai-mcard__share { color: #c5c8cc; }
+.nai-mcard__dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--card-fg); }
+@media (prefers-reduced-motion: reduce) { .nai-mcard { animation: none; } }
+
+/* ---- the marks view switcher (MarksView.vue): three round icon buttons in a faint track, the chosen one a white thumb ---- */
+.nai-mviews { display: inline-flex; flex: none; gap: 2px; padding: 2px; border-radius: 999px; background: rgb(0 0 0 / .04); }
+html.dark .nai-mviews { background: rgb(255 255 255 / .05); }
+.nai-mviews__btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
+  border: 0; border-radius: 999px; background: none; color: var(--nai-ink-3); cursor: pointer;
+  transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.nai-mviews__btn:hover { color: var(--nai-ink); }
+.nai-mviews__btn[aria-checked="true"] { background: #fff; color: oklch(21% 0.034 264.665); box-shadow: 0 1px 2px 0 rgb(0 0 0 / .08); }
+html.dark .nai-mviews__btn:hover { color: #fff; }
+html.dark .nai-mviews__btn[aria-checked="true"] { background: #4b4e53; color: #fff; box-shadow: none; }
+.nai-mviews__btn:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
