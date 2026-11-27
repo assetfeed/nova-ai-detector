@@ -19,7 +19,7 @@ The check runs on your server: the field takes the text from the record, and the
 composer require assetfeed/nova-ai-detector
 ```
 
-Requires PHP 8.1+, Laravel 10, 11 or 12 and Nova 4 or 5. Tested on Nova 5.9.5 with Laravel 12 and PHP 8.4; Nova 4 and Laravel 10 and 11 have not been run yet. The service provider is discovered automatically.
+Requires PHP 8.1+, Laravel 10, 11 or 12 and Nova 4 or 5. Tested on Nova 5.9.5 with Laravel 12, and on Nova 4.35.11 with Laravel 10 and 11, all on PHP 8.4. The service provider is discovered automatically.
 
 ## Configure
 
