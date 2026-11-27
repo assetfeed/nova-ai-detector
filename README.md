@@ -3,7 +3,9 @@
 
 A Nova field that checks a text attribute for AI-written passages with the [AssetFeed AI content detector](https://assetfeed.com/ai-content-detector) and marks them on the detail page.
 
-![Screenshot placeholder](docs/screenshot.png)
+![The field on a Nova detail page](docs/screenshot.png)
+
+![The same in dark mode](docs/screenshot-dark.png)
 
 - an orange bar for likely AI, amber for unsure, green for likely human;
 - a tint behind the passages the detector is most sure about;

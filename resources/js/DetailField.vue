@@ -220,7 +220,7 @@ export default {
 <style>
 .nai-frame { display: flex; flex-direction: column; width: 100%; border-radius: 26px; background: var(--nai-frame); }
 .nai-body { position: relative; margin: 6px 6px 0; overflow: hidden; border-radius: 20px; background: var(--nai-paper); }
-.nai-text { position: relative; z-index: 1; padding: 18px 24px 18px 40px; color: var(--nai-ink); font-size: 15px; line-height: 1.6; }
+.nai-text { position: relative; z-index: 1; word-break: normal; overflow-wrap: break-word; padding: 18px 24px 18px 40px; color: var(--nai-ink); font-size: 15px; line-height: 1.6; }
 .nai-text p, .nai-text li, .nai-text dd, .nai-text dt { margin: 0 0 .6em; }
 .nai-text h1, .nai-text h2, .nai-text h3, .nai-text h4, .nai-text h5, .nai-text h6 { margin: 1em 0 .4em; font-weight: 600; line-height: 1.3; }
 .nai-text h1 { font-size: 1.5em; } .nai-text h2 { font-size: 1.3em; } .nai-text h3 { font-size: 1.15em; }
