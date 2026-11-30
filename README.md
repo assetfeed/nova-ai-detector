@@ -23,7 +23,7 @@ Requires PHP 8.1+, Laravel 10, 11 or 12 and Nova 4 or 5. Tested on Nova 5.9.5 wi
 
 ## Configure
 
-Checks spend credits on an AssetFeed account. Free accounts include 500 credits per month, and one check uses 5 credits ([plans](https://assetfeed.com/pricing?utm_source=nova-ai-detector&utm_medium=readme)). Get a key at [assetfeed.com/api-keys](https://assetfeed.com/api-keys?utm_source=nova-ai-detector&utm_medium=readme) and put it in `.env`:
+Checks spend credits on an AssetFeed account. Free accounts include 100 credits per month, and a check costs 1 credit per 100 words ([plans](https://assetfeed.com/pricing?utm_source=nova-ai-detector&utm_medium=readme), [rates](https://assetfeed.com/models?utm_source=nova-ai-detector&utm_medium=readme)). Get a key at [assetfeed.com/api-keys](https://assetfeed.com/api-keys?utm_source=nova-ai-detector&utm_medium=readme) and put it in `.env`:
 
 ```
 ASSETFEED_API_KEY=your-key
