@@ -37,7 +37,7 @@ php artisan vendor:publish --tag=nova-ai-detector-config
 
 The endpoint must use https. Texts above the size limit are not sent, and the throttle caps how often checks can be run.
 
-Results live in the cache store from `nova-ai-detector.cache.store` (the default store when null). Use a persistent store, not `array`. Checks made with a key are not saved to a check history on AssetFeed's side (see the [privacy policy](https://assetfeed.com/privacy-policy)).
+Results live in the cache store from `nova-ai-detector.cache.store` (the default store when null). Use a persistent store, not `array`. Checks made with a key are not saved to a check history on AssetFeed's side (see the [privacy policy](https://assetfeed.com/privacy-policy?utm_source=nova-ai-detector&utm_medium=readme)).
 
 If you use Laravel Telescope, it records the headers of outgoing requests, so the `X-Api-Token` header with your key may appear there.
 
